@@ -288,7 +288,7 @@
       roundRect(c, 640, PY + 28, Math.max(32, 386 * e), 32, 16, low && Math.floor(performance.now() / 400) % 2 ? "#ff6b6b" : low ? "#ffb347" : "#7dff8a");
     } else {
       const pulse = 1 + Math.sin(performance.now() / 350) * 0.03;
-      text(c, "😴 Le village dort… réveille-le !", 540, PY + 44, Math.round(48 * pulse), "#ffd447", "center", "900");
+      text(c, "😴 Tapote l'écran pour réveiller le village !", 540, PY + 44, Math.round(40 * pulse), "#ffd447", "center", "900");
     }
     const ICON = { food: "🍖", wood: "🪵", stone: "🪨", gold: "🪙" };
     const BICON = { house: "🏠", farm: "🌾", forge: "⚒", wall: "🧱", castle: "🏰", cathedral: "⛪", factory: "🏭" };
