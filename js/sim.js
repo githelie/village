@@ -787,8 +787,10 @@
 
   function applyEvent(st, cfg, ev) {
     if (ev.type === "gift" || ev.type === "like" || ev.type === "chat" || ev.type === "follow" || ev.type === "join") sessionTouch(st, cfg);
-    const uid = ev.uid ? String(ev.uid) : null;
     const name = (ev.name || "Anonyme").slice(0, 20);
+    // identifiant TikTok parfois absent ou faux ("0", "inconnu") : on se rabat sur le pseudo
+    let uid = ev.uid ? String(ev.uid) : null;
+    if (!uid || uid === "0" || uid === "inconnu" || uid === "undefined" || uid === "null") uid = keyName(name) ? "n:" + keyName(name) : null;
     // abonné(e) d'avant le live : il/elle reçoit son habitant dès qu'il/elle se manifeste
     if (ev.follower && uid && ev.type !== "follow" && !(st.followers[uid] && findVillager(st, st.followers[uid]))) {
       const v = spawnVillager(st, uid, name);
@@ -944,6 +946,8 @@
     const st = JSON.parse(json);
     st.fx = []; st.announce = null; st.reserved = {}; st.tilesDirty = true;
     for (const v of st.villagers) { if (v.state === "working" || v.state === "toWork") { v.state = "idle"; v.timer = 1; } }
+    for (const bad of ["0", "inconnu", "undefined", "null"]) if (st.followers && bad in st.followers) delete st.followers[bad];
+    for (const v of st.villagers) if (v.name && (v.uid === "0" || v.uid === "inconnu")) { v.uid = "n:" + keyName(v.name); st.followers[v.uid] = v.id; }
     // doublons (même pseudo) : on garde le plus ancien habitant, les autres redeviennent des villageois anonymes
     const keep = {};
     for (const v of st.villagers.slice().sort((a, b) => a.id - b.id)) {
