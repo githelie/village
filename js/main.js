@@ -103,5 +103,17 @@
   root.CivNetStatus = () => params.get("ws") ? (EV.net.connected ? "ok" : "off") : null;
 
   // accès pour les tests
+
+  // ---------- musique d'ambiance : musique.mp3 à côté d'index.html (rien ne se passe si le fichier manque) ----------
+  (function music() {
+    if (params.get("son") === "0") return;
+    const a = new Audio("musique.mp3?v=" + (params.get("v") || "1"));
+    a.loop = true; a.volume = Math.min(1, Math.max(0, Number(params.get("volume") || 35) / 100));
+    let ok = false;
+    const tryPlay = () => { if (ok) return; const p = a.play(); if (p && p.then) p.then(() => { ok = true; }).catch(() => {}); };
+    a.addEventListener("error", () => { ok = true; }); // pas de fichier : on abandonne sans bruit
+    tryPlay(); setInterval(tryPlay, 5000);
+    root.addEventListener("pointerdown", tryPlay); root.addEventListener("keydown", tryPlay);
+  })();
   root.CivGame = { get state() { return st; }, save, reset() { st = Sim.createWorld(cfg); save(); } };
 })(this);
