@@ -374,7 +374,7 @@
     else if (st.claim && st.claim.type === goal.type) { // stock plein + réservation : le chantier part tout de suite à son nom
       const c = st.claim, b = queueBuilding(st, cfg, goal.type);
       if (b) {
-        b.donor = c.name; st.claim = null; st.readyT = 0;
+        b.donor = c.name; nextClaim(st); st.readyT = 0;
         addFeed(st, "🏗 " + label(goal.type) + " de " + c.name + " : c'est parti !");
         toast(st, "🏗 " + label(goal.type) + " de " + c.name + " !", "Le stock est plein, le chantier démarre", "go");
         sayDonor(st, c.uid, "Ma maison !");
@@ -550,7 +550,14 @@
         toast(st, "🔖 " + name + " réserve " + label(type) + " !", manque, "wait");
         return "Réservé à mon nom !";
       }
-      toast(st, "🔖 Déjà réservé par " + st.claim.name, manque, "wait");
+      // déjà réservé par quelqu'un d'autre : on prend la place suivante dans la file
+      st.claimQ = st.claimQ || [];
+      const me = normName(name);
+      if (normName(st.claim.name) !== me && !st.claimQ.some(q => q.type === type && normName(q.name) === me) && st.claimQ.length < 10) {
+        st.claimQ.push({ type, name, uid });
+        addFeed(st, "🔖 " + name + " réserve la " + (st.claimQ.filter(q => q.type === type).length + 1) + "e " + label(type));
+      }
+      toast(st, "🔖 " + name + " : " + (type === "castle" ? "le prochain " : "la prochaine ") + label(type) + " est à toi !", "Aide d'abord " + st.claim.name + " · " + manque, "wait");
       return "Il manque " + miss.map(i => (i.need - i.have) + " " + RICON[i.res]).join(" ");
     }
     if (st.claim && st.claim.type === type) { name = st.claim.name; uid = st.claim.uid; } // la réservation reste prioritaire
@@ -559,7 +566,7 @@
     const b = queueBuilding(st, cfg, type);
     if (!b) return "Plus de place ici !";
     st.cooldowns[who] = st.time; st.cooldowns.build = st.time;
-    b.donor = name; st.claim = null;
+    b.donor = name; nextClaim(st);
     addFeed(st, "🏗 " + name + " lance : " + label(type));
     wakeVillage(st, cfg, cfg.wake.build);
     toast(st, "🏗 " + name + " lance le chantier !", "Stock utilisé : " + costItems(st, cfg, type).map(i => "-" + i.need + " " + RICON[i.res]).join("  "), "go");
@@ -785,6 +792,11 @@
     st.session.last = st.time;
   }
 
+  // la réservation suivante de la file prend la place de celle qui vient d'être servie
+  function nextClaim(st) {
+    st.claim = null;
+    if (st.claimQ && st.claimQ.length) st.claim = st.claimQ.shift();
+  }
   function target0(st, v) { return v || st.villagers[0] || { }; }
   function applyEvent(st, cfg, ev) {
     if (ev.type === "gift" || ev.type === "like" || ev.type === "chat" || ev.type === "follow" || ev.type === "join") sessionTouch(st, cfg);

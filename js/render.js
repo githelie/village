@@ -324,7 +324,10 @@
       roundRect(c, 640, y4 - 16, Math.max(32, 290 * p), 32, 16, "#ffb347");
       text(c, Math.floor(p * 100) + "%", 1030, y4, 34, "#fff", "right", "900");
     } else if (ready) text(c, "✅ STOCK PLEIN → écris " + ng.word.toUpperCase() + " !", 540, y4, Math.round(44 * (1 + Math.sin(performance.now() / 250) * 0.04)), "#7dff8a", "center", "900");
-    else if (ng && st.claim && st.claim.type === ng.type) { const t = "🔖 " + cap1(S.label(ng.type)) + (ng.type === "castle" ? " réservé par " : " réservée par ") + st.claim.name; text(c, t.length > 34 ? t.slice(0, 33) + "…" : t, 540, y4, 38, "#ffe08a", "center", "900"); }
+    else if (ng && st.claim && st.claim.type === ng.type) { // réservation : on invite les autres à aider (la suivante sera pour eux)
+      const nm = st.claim.name.length > 14 ? st.claim.name.slice(0, 13) + "…" : st.claim.name;
+      const t = "🤝 Aide " + nm + ", puis écris " + ng.word.toUpperCase() + " !";
+      text(c, t, 540, y4, Math.min(38, Math.floor(1700 / t.length)), "#ffe08a", "center", "900"); }
     else if (ng) text(c, "✍ Écris " + ng.word.toUpperCase() + (ng.type === "castle" ? " : il portera ton nom !" : " : elle portera ton nom !"), 540, y4, Math.round(40 * (1 + Math.sin(performance.now() / 300) * 0.04)), "#7dff8a", "center", "900");
 
     // ---- bonus actifs + derniers messages (gros, sous le panneau) ----
