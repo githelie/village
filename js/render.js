@@ -379,9 +379,11 @@
     // nom des donateurs sur les chantiers et les statues
     for (const b of st.buildings) {
       if (!b.donor) continue;
-      const recent = !b.done || b.type === "statue" || b.type === "monument" || (b.doneAt !== undefined && st.time - b.doneAt < 300);
-      if (!recent) continue;
-      text(c, (b.type === "statue" || b.type === "monument" ? "★ " : "🔨 ") + b.donor, sxp((b.x + b.size / 2) * TILE), syp(b.y * TILE - 2), 22 * Math.min(2, cam.z), (b.type === "statue" || b.type === "monument") ? "#ffd447" : "#ffb347", "center", "800");
+      const star = b.type === "statue" || b.type === "monument";
+      const recent = !b.done || star || (b.doneAt !== undefined && st.time - b.doneAt < 300);
+      // une fois finie depuis 5 min, la maison garde le nom de son propriétaire, en plus discret
+      const icon = star ? "★ " : (!b.done ? "🔨 " : (b.type === "house" ? "🏠 " : "🏛 "));
+      text(c, icon + b.donor, sxp((b.x + b.size / 2) * TILE), syp(b.y * TILE - 2), (recent ? 22 : 16) * Math.min(2, cam.z), star ? "#ffd447" : (recent ? "#ffb347" : "#ffe7c2"), "center", "800");
     }
     if (cam.big) { // gros nom sous la statue pendant le zoom
       roundRect(c, 140, syp(cam.ty) + 130, 800, 120, 30, "rgba(20,16,30,0.8)");
