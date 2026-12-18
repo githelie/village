@@ -313,15 +313,17 @@
     if (ng) text(c, (BICON[ng.type] || "") + " " + (ng.need ? cap1(ng.plural) + " " + ng.have + "/" + ng.need : "Prochain : " + ng.label), 54, y3, 44, "#fff", "left", "900");
     // à droite de la ligne 3 / ligne 4 : le chantier en cours, sinon le mot à écrire quand tout est prêt
     const ready = ng && ng.items.every(i => i.have >= i.need);
-    if (site) {
+    const feteTurn = !ready && Math.floor(performance.now() / 6000) % 2 === 1; // une fois sur deux : le festin
+    if (feteTurn) {
+      const ok = (st.res.food || 0) >= 50;
+      text(c, ok ? "🍗 Écris fete : festin pour le village !" : "🍗 Festin dès 50 🍖 : écris fete !", 540, y4, Math.round(40 * (1 + Math.sin(performance.now() / 300) * 0.04)), "#ffd27a", "center", "900");
+    } else if (site) {
       const p = site.need ? Math.min(1, site.work / site.need) : 1, nm = "🔨 " + cap1(S.label(site.type)) + (site.donor ? " de " + site.donor : "");
       text(c, nm.length > 26 ? nm.slice(0, 25) + "…" : nm, 54, y4, 36, "#ffb347", "left", "900");
       roundRect(c, 640, y4 - 16, 290, 32, 16, "rgba(255,255,255,0.15)");
       roundRect(c, 640, y4 - 16, Math.max(32, 290 * p), 32, 16, "#ffb347");
       text(c, Math.floor(p * 100) + "%", 1030, y4, 34, "#fff", "right", "900");
     } else if (ready) text(c, "✅ STOCK PLEIN → écris " + ng.word.toUpperCase() + " !", 540, y4, Math.round(44 * (1 + Math.sin(performance.now() / 250) * 0.04)), "#7dff8a", "center", "900");
-    else if ((st.res.food || 0) >= 50 && Math.floor(performance.now() / 6000) % 2 === 1) // une fois sur deux : le festin
-      text(c, "🍗 Écris fete : festin pour le village !", 540, y4, Math.round(40 * (1 + Math.sin(performance.now() / 300) * 0.04)), "#ffd27a", "center", "900");
     else if (ng && st.claim && st.claim.type === ng.type) { const t = "🔖 " + cap1(S.label(ng.type)) + (ng.type === "castle" ? " réservé par " : " réservée par ") + st.claim.name; text(c, t.length > 34 ? t.slice(0, 33) + "…" : t, 540, y4, 38, "#ffe08a", "center", "900"); }
     else if (ng) text(c, "✍ Écris " + ng.word.toUpperCase() + (ng.type === "castle" ? " : il portera ton nom !" : " : elle portera ton nom !"), 540, y4, Math.round(40 * (1 + Math.sin(performance.now() / 300) * 0.04)), "#7dff8a", "center", "900");
 
