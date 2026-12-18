@@ -397,7 +397,7 @@
     const gatherers = foodWorkers - farmers;
     const rest = Math.max(0, pop - builders - foodWorkers);
     const goldMiners = st.era >= 1 ? Math.max(1, Math.round(rest * 0.15)) : 0;
-    const miners = Math.round(rest * 0.4);
+    const miners = Math.round(rest * (cfg.stoneShare !== undefined ? cfg.stoneShare : 0.25)); // part des tailleurs de pierre
     const plan = [];
     for (let i = 0; i < builders; i++) plan.push("build");
     for (let i = 0; i < farmers; i++) plan.push("farm");
@@ -785,6 +785,7 @@
     st.session.last = st.time;
   }
 
+  function target0(st, v) { return v || st.villagers[0] || { }; }
   function applyEvent(st, cfg, ev) {
     if (ev.type === "gift" || ev.type === "like" || ev.type === "chat" || ev.type === "follow" || ev.type === "join") sessionTouch(st, cfg);
     const name = (ev.name || "Anonyme").slice(0, 20);
@@ -799,13 +800,34 @@
       addFeed(st, "👑 " + name + " (abonné·e) arrive au village !");
     }
     switch (ev.type) {
-      case "join": { // arrivée d'un spectateur : fête seulement pour les super fans
+      case "join": { // arrivée d'un spectateur : accueil pour tous, grande fête pour les super fans
         const lv = Number(ev.fanLevel) || 0;
-        if (!uid || lv < (cfg.superFanLevel || 10) || excluded(cfg, name)) return;
+        if (!uid || !name) return;
+        const nn = normName(name);
+        if (nn === "laguepefurieuse" || nn === "la guepe furieuse") return; // pas d'accueil pour la créatrice
         st.joinSeen = st.joinSeen || {};
-        if (st.joinSeen[uid] !== undefined && st.time - st.joinSeen[uid] < 1800) return;
+        if (st.joinSeen[uid] !== undefined && st.time - st.joinSeen[uid] < 1800) return; // 1 accueil / 30 min / personne
         st.joinSeen[uid] = st.time;
         const ks = Object.keys(st.joinSeen); if (ks.length > 300) for (const k of ks) if (st.time - st.joinSeen[k] > 1800) delete st.joinSeen[k];
+        if (lv < (cfg.superFanLevel || 10) || excluded(cfg, name)) {
+          // accueil simple : son habitant (s'il en a un) ou un habitant au hasard lui fait coucou
+          let w = st.followers[uid] ? findVillager(st, st.followers[uid]) : null;
+          if (w) { w.lastSeen = st.time; wakeOne(st, w, cfg.wake.followSelf); w.bubble = { text: "Me revoilà ! 👋", t: 7 }; }
+          else if (st.villagers.length) {
+            const pool = st.villagers.filter(o => !o.bubble);
+            w = (pool.length ? pool : st.villagers)[Math.floor(st.time * 7) % (pool.length || st.villagers.length)];
+            wakeOne(st, w, cfg.wake.comment || 20);
+            w.bubble = { text: "Coucou " + name + " ! 👋", t: 7 };
+          }
+          addFeed(st, "👋 Bienvenue " + name + " !");
+          // bandeau : pas plus d'un toutes les 6 s pour ne pas masquer les autres annonces
+          if (!(st.time - (st.welcomeAt || -99) < 6) && !st.fx.some(f => f.type === "toast")) {
+            st.welcomeAt = st.time;
+            const hasV = st.followers[uid] && findVillager(st, st.followers[uid]);
+            toast(st, "👋 Bienvenue " + name + " !", hasV ? "Ton habitant t'attendait !" : "Abonne-toi pour avoir ton habitant !", "go");
+          }
+          return;
+        }
         let v = st.followers[uid] ? findVillager(st, st.followers[uid]) : null;
         if (!v && st.villagers.length < (cfg.maxVillagers || 450)) v = spawnVillager(st, uid, name);
         if (!v) return;
@@ -910,7 +932,7 @@
         const text = String(ev.text || "").trim();
         if (!text) return;
         const v = markSeen(st, cfg, uid, name);
-        const cmdKey = text.split(/\s+/)[0].toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "");
+        const cmdKey = plain(text).trim().split(/\s+/)[0].replace(/[^a-z0-9!]/g, "").replace(/(.)!+$/, "$1");
         const cmd = cfg.commands[cmdKey];
         if (cmd) {
           const ku = cmdKey + "|" + (uid || name);
@@ -919,6 +941,19 @@
           if (cmd.action === "rain") {
             st.weather = { type: "rain", t: cmd.durationSec };
             addFeed(st, name + " appelle la pluie");
+          } else if (cmd.action === "feast") {
+            if ((st.res.food || 0) < cmd.cost) {
+              target0(st, v).bubble = { text: "Pas assez à manger (" + cmd.cost + " 🍖)", t: 5 };
+              delete st.cooldowns[ku]; delete st.cooldowns[cmdKey];
+              return;
+            }
+            st.res.food -= cmd.cost;
+            st.motivT = Math.max(st.motivT || 0, cmd.durationSec);
+            st.partyT = Math.max(st.partyT || 0, 20);
+            st.fx.push({ type: "confetti", t: 6 });
+            for (const o of st.villagers) wakeOne(st, o, cfg.wake.comment);
+            addFeed(st, "🍗 " + name + " offre un festin ! (−" + cmd.cost + " 🍖)");
+            toast(st, "🍗 FESTIN offert par " + name + " !", "Les habitants travaillent 2x plus vite", "go");
           } else if (cmd.action === "party") {
             st.partyT = cmd.durationSec;
             st.fx.push({ type: "confetti", t: cmd.durationSec });
