@@ -5,7 +5,7 @@
   const CONFIG = {
     // Nom affiché en haut de l'écran
     villageName: "Ma Civilisation",
-    version: "2.28", // affiché en petit en bas à droite : permet de vérifier que la bonne version est en ligne
+    version: "2.29", // affiché en petit en bas à droite : permet de vérifier que la bonne version est en ligne
 
     // Position de l'interface (en pixels sur 1920 de haut)
     // hudOffsetY : décale le bandeau du haut vers le bas pour éviter la zone cachée par TikTok

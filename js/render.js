@@ -358,8 +358,9 @@
     const GIFT_TIPS = [
       "🎁 Tes cadeaux construisent le village !",
       "🌹 Cadeau à 1 pièce → +5 🍖",
-      "🎁 5 pièces → 10 🪵 ou 🪨  ·  30 pièces → 40",
-      "🎁 100 pièces → 80 🪵 ou 🪨  ·  1 cadeau sur 20 → +1 🪙",
+      "🎁 5 pièces → 10 🪵  ·  30 pièces → 40 🪵",
+      "🪨 1 cadeau sur 4 donne de la pierre au lieu du bois",
+      "🎁 100 pièces → 80 🪵  ·  1 cadeau sur 20 → +1 🪙",
       "💎 500 pièces et + → 🪵 + 🪨 + 🪙 + TA STATUE !",
       "🔥 Combo x10 = 10 fois plus de ressources !"
     ];
