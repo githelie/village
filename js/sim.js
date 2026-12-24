@@ -534,8 +534,17 @@
     return null;
   }
   // renvoie ce que l'habitant répond à la personne (ou null : simple commentaire)
+  // une seule maison par pseudo (chantier en cours compris)
+  function ownsHouse(st, name) {
+    const me = normName(name || "");
+    return !!me && st.buildings.some(b => b.type === "house" && b.donor && normName(b.donor) === me);
+  }
   function askBuilding(st, cfg, type, uid, name) {
     const who = "build|" + (uid || name), useful = usefulTypes(st, cfg);
+    if (type === "house" && ownsHouse(st, name)) {
+      toast(st, "🏠 " + name + " a déjà sa maison !", "Aide les autres à construire la leur 🤝", "wait");
+      return "Tu as déjà ta maison !";
+    }
     if (useful[0] !== type) { // un seul objectif à la fois : rien d'autre ne vide les jauges
       const g = useful[0];
       return g ? "Plutôt : " + WORDS[g] + " !" : "On a tout ce qu'il faut !";
@@ -795,7 +804,11 @@
   // la réservation suivante de la file prend la place de celle qui vient d'être servie
   function nextClaim(st) {
     st.claim = null;
-    if (st.claimQ && st.claimQ.length) st.claim = st.claimQ.shift();
+    while (st.claimQ && st.claimQ.length) { // on saute ceux qui ont déjà eu leur maison entre-temps
+      const q = st.claimQ.shift();
+      if (q.type === "house" && ownsHouse(st, q.name)) continue;
+      st.claim = q; break;
+    }
   }
   function target0(st, v) { return v || st.villagers[0] || { }; }
   function applyEvent(st, cfg, ev) {
@@ -1007,6 +1020,14 @@
       o.lastSeen = Math.max(o.lastSeen || 0, v.lastSeen || 0);
       v.uid = null; v.name = null; v.podium = 0;
     }
+    // une seule maison par pseudo : les maisons en trop gardent leur place mais perdent le nom
+    const houseOf = {};
+    for (const b of st.buildings.slice().sort((a, b) => a.id - b.id)) {
+      if (b.type !== "house" || !b.donor) continue;
+      const k = normName(b.donor);
+      if (houseOf[k]) delete b.donor; else houseOf[k] = true;
+    }
+    if (st.claim && st.claim.type === "house" && houseOf[normName(st.claim.name)]) nextClaim(st);
     return st;
   }
 

@@ -354,6 +354,21 @@
       text(c, t, 46, by + 30, 36, "#fff", "left", "900");
       c.globalAlpha = 1; by += 68;
     }
+    // ce que rapportent les cadeaux : une ligne qui change toutes les 5 s, toujours au même endroit
+    const GIFT_TIPS = [
+      "🎁 Tes cadeaux construisent le village !",
+      "🌹 Cadeau à 1 pièce → +5 🍖",
+      "🎁 5 pièces → 10 🪵 ou 🪨  ·  30 pièces → 40",
+      "🎁 100 pièces → 80 🪵 ou 🪨  ·  1 cadeau sur 20 → +1 🪙",
+      "💎 500 pièces et + → 🪵 + 🪨 + 🪙 + TA STATUE !",
+      "🔥 Combo x10 = 10 fois plus de ressources !"
+    ];
+    const base = PY + PH + 14, gy = Math.max(tst ? by + 156 : by, base + 136);
+    const tip = GIFT_TIPS[Math.floor(performance.now() / 5000) % GIFT_TIPS.length];
+    roundRect(c, 24, gy, 1032, 60, 20, "rgba(120,60,170,0.85)");
+    c.font = "900 36px 'Segoe UI', Arial, sans-serif";
+    const gsz = Math.min(36, Math.floor(36 * 990 / c.measureText(tip).width));
+    text(c, tip, 540, gy + 30, gsz, "#ffe9a8", "center", "900");
     c.restore();
     drawAnnounce(st);
   }
