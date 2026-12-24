@@ -5,7 +5,7 @@
   const CONFIG = {
     // Nom affiché en haut de l'écran
     villageName: "Ma Civilisation",
-    version: "2.29", // affiché en petit en bas à droite : permet de vérifier que la bonne version est en ligne
+    version: "2.30", // affiché en petit en bas à droite : permet de vérifier que la bonne version est en ligne
 
     // Position de l'interface (en pixels sur 1920 de haut)
     // hudOffsetY : décale le bandeau du haut vers le bas pour éviter la zone cachée par TikTok
@@ -184,7 +184,7 @@
     // shotSec = durée d'un plan quand le village travaille, sleepSec = quand il dort. on: false = caméra fixe.
     director: { on: true, shotSec: 6, sleepSec: 12, zoomPerson: 2.9, zoomSite: 2.7, glide: 2.6 },
     // Hauteur à l'écran (sur 1920) où se place le centre du village
-    villageScreenY: 1300,
+    villageScreenY: 1150,   // hauteur du centre du village à l'écran (1920 = bas) : au-dessus du chat TikTok
 
     // Un abonné absent depuis X secondes déclenche "est de retour !"
     returnAfterSec: 600,
