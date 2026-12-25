@@ -18,7 +18,7 @@
     humans: 16,                 // humains présents dans le parc
     goalStep: 100,              // objectif : +100 humains piqués à chaque palier
     likesPerSting: 25,          // 25 likes d'une même personne = 1 piqûre
-    idleAutoSec: 12,            // sans activité depuis 12 s, la guêpe pique toute seule (sans points)
+    idleAutoSec: 99999,            // sans activité depuis 12 s, la guêpe pique toute seule (sans points)
     sessionGapMin: 30,          // 30 min sans activité = nouveau TOP 3
     furieSec: 5, furieFollowSec: 3,
     exclude: ["laguepefurieuse", "la guepe furieuse"], // la créatrice n'entre pas dans le TOP
