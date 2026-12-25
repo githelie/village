@@ -334,6 +334,11 @@
     let by = PY + PH + 14;
     if (st.goldenT > 0) { roundRect(c, 24, by, 1032, 56, 20, "rgba(255,190,40,0.9)"); text(c, "✨ RÉCOLTE x2  " + Math.ceil(st.goldenT) + " s", 540, by + 28, 32, "#fff", "center", "900"); by += 64; }
     if (st.motivT > 0) { roundRect(c, 24, by, 1032, 56, 20, "rgba(80,200,255,0.9)"); text(c, "💨 MOTIVÉS ! x2  " + Math.ceil(st.motivT) + " s", 540, by + 28, 32, "#fff", "center", "900"); by += 64; }
+    if ((st.res.food || 0) <= 0 && st.villagers.length) { // famine : bandeau rouge permanent tant qu'il n'y a rien à manger
+      const pulse = 1 + Math.sin(performance.now() / 250) * 0.04;
+      roundRect(c, 24, by, 1032, 56, 20, "rgba(200,40,50,0.92)");
+      text(c, "😩 Le village a faim ! Envoie des roses 🌹", 540, by + 28, Math.round(32 * pulse), "#fff", "center", "900"); by += 64;
+    }
     if (st.festivalT > 0) { roundRect(c, 24, by, 1032, 56, 20, "rgba(255,77,125,0.9)"); text(c, "🎆 FESTIVAL  " + Math.ceil(st.festivalT) + " s", 540, by + 28, 32, "#fff", "center", "900"); by += 64; }
     // grand message (récolte, « pas encore », chantier lancé) : il prend la place du fil pendant quelques secondes
     const tst = st.fx.find(f => f.type === "toast");

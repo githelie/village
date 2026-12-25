@@ -696,10 +696,18 @@
     st.goldenT = Math.max(0, st.goldenT - dt);
     st.partyT = Math.max(0, st.partyT - dt);
     // repas
-    if (up) st.foodTimer += dt;
+    st.foodTimer += dt;
     if (st.foodTimer >= 60) {
       st.foodTimer -= 60;
+      const wasFed = st.res.food > 0;
       st.res.food = Math.max(0, st.res.food - st.villagers.length * cfg.foodPerVillagerPerMin);
+      if (wasFed && st.res.food <= 0 && st.villagers.length && !(st.time - (st.hungryAt || -999) < 300)) { // tombé à zéro (annonce max 1 fois / 5 min)
+        st.hungryAt = st.time;
+        addFeed(st, "😩 Le village a faim !");
+        toast(st, "😩 Le village a faim !", "Envoie des roses 🌹 pour nourrir les habitants", "wait");
+        let k = 0;
+        for (const v of st.villagers) if (!v.bubble && k++ < 3) v.bubble = { text: "J'ai faim… 🌹 ?", t: 8 };
+      }
     }
     // naissances
     const era = cfg.eras[st.era];
