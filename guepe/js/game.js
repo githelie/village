@@ -4,7 +4,7 @@
 //  5–29 pièces = triple piqûre · 30–499 = essaim · 500+ = reine des guêpes
 // =====================================================================
 (function (root) {
-  const VERSION = "g1.0";
+  const VERSION = "g1.1";
   const params = new URLSearchParams(location.search);
   const NET = root.GuepeNet;
   const canvas = document.getElementById("game");
@@ -534,14 +534,14 @@
     // ---- interface (très peu d'éléments) ----
     // objectif
     const pulse = goalFx > 0 ? 1 + Math.sin(now * 12) * 0.08 : 1;
-    outline("🐝 HUMAINS PIQUÉS", 40, 470, 46, "#fff", "left");
-    outline(S.total + " / " + S.goal, 40, 540, Math.round(72 * pulse), "#ffd447", "left");
+    outline("🐝 HUMAINS PIQUÉS", 110, 470, 42, "#fff", "left");
+    outline(S.total + " / " + S.goal, 110, 540, Math.round(72 * pulse), "#ffd447", "left");
     // TOP 3
     const top = Object.entries(S.top).sort((a, b) => b[1] - a[1]).slice(0, 3);
-    outline("TOP PIQUEURS", 1040, 470, 46, "#fff", "right");
+    outline("TOP PIQUEURS", 975, 470, 42, "#fff", "right");
     const medals = ["🥇", "🥈", "🥉"];
-    if (!top.length) outline("— à toi de jouer ! —", 1040, 535, 34, "#ffe9a8", "right");
-    top.forEach(([n, v], i) => { const nm = n.length > 13 ? n.slice(0, 12) + "…" : n; outline(medals[i] + " " + nm + "  " + v, 1040, 535 + i * 58, 40, i === 0 ? "#ffd447" : "#fff", "right"); });
+    if (!top.length) outline("— à toi de jouer ! —", 975, 535, 32, "#ffe9a8", "right");
+    top.forEach(([n, v], i) => { const nm = n.length > 13 ? n.slice(0, 12) + "…" : n; outline(medals[i] + " " + nm + "  " + v, 975, 535 + i * 56, 38, i === 0 ? "#ffd447" : "#fff", "right"); });
     // combo
     if (combo.t > 0 && combo.n >= 3) outline("COMBO x" + combo.n + " !", SW / 2, 760, Math.round(84 + Math.min(40, combo.n * 2)), "#ff8f3c");
     // grand message
