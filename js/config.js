@@ -5,7 +5,7 @@
   const CONFIG = {
     // Nom affiché en haut de l'écran
     villageName: "Ma Civilisation",
-    version: "2.32", // affiché en petit en bas à droite : permet de vérifier que la bonne version est en ligne
+    version: "2.33", // affiché en petit en bas à droite : permet de vérifier que la bonne version est en ligne
 
     // Position de l'interface (en pixels sur 1920 de haut)
     // hudOffsetY : décale le bandeau du haut vers le bas pour éviter la zone cachée par TikTok
@@ -132,7 +132,7 @@
 
     // Bâtiments : coût et travail nécessaire (secondes de bâtisseur)
     buildings: {
-      house:     { cost: { wood: 120, stone: 40, food: 20 },                         work: 40,  size: 1 },
+      house:     { cost: { wood: 120, stone: 40 },                         work: 40,  size: 1 },
       farm:      { cost: { wood: 10 },                          work: 25,  size: 1 },
       forge:     { max: 2, cost: { wood: 20, stone: 25, gold: 3 },     work: 120, size: 1, minEra: 1 },
       wall:      { cost: { stone: 15 },                        work: 40,  size: 1, minEra: 2 },
