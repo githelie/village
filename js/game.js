@@ -4,7 +4,7 @@
 //  5–29 pièces = triple piqûre · 30–499 = essaim · 500+ = reine des guêpes
 // =====================================================================
 (function (root) {
-  const VERSION = "g1.1";
+  const VERSION = "g1.3";
   const params = new URLSearchParams(location.search);
   const NET = root.GuepeNet;
   const canvas = document.getElementById("game");
@@ -233,7 +233,7 @@
     } else if (ev.type === "like") {
       touch();
       wasp.pulse = 0.4;
-      likeBank[name] = (likeBank[name] || 0) + (Number(ev.count) || 1);
+      likeBank[name] = (likeBank[name] || 0) + Math.min(30, Number(ev.count) || 1); // un paquet de likes compte au plus 30
       while (likeBank[name] >= CFG.likesPerSting) { likeBank[name] -= CFG.likesPerSting; queue.push({ by: name, n: 1 }); }
     }
   }
@@ -289,7 +289,7 @@
   function update(dt, now) {
     // humains
     for (let i = humans.length - 1; i >= 0; i--) {
-      const h = humans[i]; h.t += dt; h.phase += dt * 9;
+      const h = humans[i]; h.t += dt; h.phase += dt * 9; if (h.dodge) h.dodge = Math.max(0, h.dodge - dt);
       if (h.state === "walk") {
         const d = dist(h.x, h.y, h.tx, h.ty);
         if (d < 12) { if (blankets.some(b => dist(h.x, h.y, b.x, b.y) < 160) && Math.random() < 0.6) { h.state = "eat"; h.wait = rr(4, 12); } else pickTarget(h); }
@@ -324,7 +324,10 @@
         const dx = tg.x - wasp.x, dy = tg.y - 60 - wasp.y, d = Math.hypot(dx, dy);
         const sp = 1100 + Math.min(1400, queue.length * 40);
         wasp.vx += (dx / d * sp - wasp.vx) * Math.min(1, dt * 7); wasp.vy += (dy / d * sp - wasp.vy) * Math.min(1, dt * 7);
-        if (d < 45) { stingHuman(tg, wasp.by); wasp.state = "patrol"; wasp.cool = Math.max(0.12, 0.4 - queue.length * 0.02); wasp.vx *= -0.4; wasp.vy = -500; }
+        if (d < 45 && wasp.tease) { // sans spectateur : elle frôle seulement, l'humain esquive
+          wasp.tease = false; wasp.state = "patrol"; wasp.cool = 0.6; wasp.vx *= -0.6; wasp.vy = -600;
+          tg.dodge = 0.8; floats.push({ x: tg.x, y: tg.y - 120, text: pickOne(["OUF !", "OUSTE !", "PFIOU !", "VA-T'EN !"]), t: 1.1 });
+        } else if (d < 45) { stingHuman(tg, wasp.by); wasp.state = "patrol"; wasp.cool = Math.max(0.12, 0.4 - queue.length * 0.02); wasp.vx *= -0.4; wasp.vy = -500; }
       }
     } else {
       // patrouille : tourne autour d'un point qui se déplace doucement
@@ -335,13 +338,13 @@
       if (wasp.cool <= 0 && queue.length) {
         const q = queue[0]; q.n--; if (q.n <= 0) queue.shift();
         const tg = nearestHuman(wasp.x, wasp.y);
-        if (tg) { wasp.state = "attack"; wasp.target = tg; wasp.by = q.by; }
+        if (tg) { wasp.state = "attack"; wasp.target = tg; wasp.by = q.by; wasp.tease = false; }
       }
       // sans activité, elle pique toute seule de temps en temps (sans points)
       autoT -= dt;
       if (!queue.length && now - lastViewer > CFG.idleAutoSec && autoT <= 0) {
-        autoT = rr(6, 10); const tg = nearestHuman(wasp.x, wasp.y);
-        if (tg) { wasp.state = "attack"; wasp.target = tg; wasp.by = null; }
+        autoT = rr(8, 14); const tg = nearestHuman(wasp.x, wasp.y);
+        if (tg) { wasp.state = "attack"; wasp.target = tg; wasp.by = null; wasp.tease = true; }
       }
     }
     wasp.x = clamp(wasp.x + wasp.vx * dt, 40, W - 40); wasp.y = clamp(wasp.y + wasp.vy * dt, 40, H - 40);
@@ -385,7 +388,7 @@
   // =====================================================================
   function drawHuman(c, h, now) {
     const s = h.scale;
-    c.save(); c.translate(h.x, h.y); c.scale(s, s);
+    c.save(); c.translate(h.x, h.y); c.scale(s, s * (h.dodge ? 1 - Math.sin(h.dodge / 0.8 * Math.PI) * 0.3 : 1));
     const moving = h.state === "walk" || h.state === "flee";
     const jump = h.state === "ouch" ? -Math.sin(Math.min(1, h.t / 0.5) * Math.PI) * 50 : 0;
     const bob = moving ? Math.abs(Math.sin(h.phase * (h.state === "flee" ? 1.8 : 1))) * 5 : 0;
@@ -534,7 +537,7 @@
     // ---- interface (très peu d'éléments) ----
     // objectif
     const pulse = goalFx > 0 ? 1 + Math.sin(now * 12) * 0.08 : 1;
-    outline("🐝 HUMAINS PIQUÉS", 110, 470, 42, "#fff", "left");
+    outline("🎯 OBJECTIF PIQÛRES", 110, 470, 42, "#fff", "left");
     outline(S.total + " / " + S.goal, 110, 540, Math.round(72 * pulse), "#ffd447", "left");
     // TOP 3
     const top = Object.entries(S.top).sort((a, b) => b[1] - a[1]).slice(0, 3);
