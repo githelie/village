@@ -21,7 +21,7 @@
     likesPerSting: 0,           // (inutilisé : les likes ne font rien)
     chatCoolSec: 60,            // « pique » dans le chat : 1 piqûre par minute et par personne
     idleAutoSec: 12,            // sans activité depuis 12 s, la guêpe frôle un humain (sans jamais piquer)
-    sessionGapMin: 30,          // 30 min sans activité = nouveau TOP 3
+    sessionGapMin: 120,          // 120 min sans activité = nouveau TOP 3
     furieSec: 5, furieFollowSec: 3,
     exclude: ["laguepefurieuse", "la guepe furieuse"], // la créatrice n'entre pas dans le TOP
     followArrow: { x: 432, tipY: 200, len: 108, text: "FURIE" },
