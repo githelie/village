@@ -137,7 +137,7 @@
   // =====================================================================
   //  ÉTAT DU JEU
   // =====================================================================
-  const SAVE_KEY = "guepe-v1";
+  const SAVE_KEY = "guepe-v2";
   const S = { total: 0, goal: CFG.goalStep, top: {}, lastActive: 0 };
   try { Object.assign(S, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")); } catch (e) {}
   if (Date.now() - (S.lastActive || 0) > CFG.sessionGapMin * 60000) S.top = {};
