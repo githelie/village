@@ -564,7 +564,7 @@
       c.globalAlpha = 1;
     }
     // bonjour aux arrivants
-    if (hello) { c.globalAlpha = Math.min(1, hello.t * 2); outline(hello.text, SW / 2, 1300, 54, "#ffffff"); c.globalAlpha = 1; }
+    if (hello) { c.globalAlpha = Math.min(1, hello.t * 2); outline(hello.text, SW / 2, 700, 54, "#ffffff"); c.globalAlpha = 1; }
     // flèches
     drawArrow(CFG.followArrow, true); drawArrow(CFG.giftArrow, false);
     // version + voyant du serveur
