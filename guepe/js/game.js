@@ -74,7 +74,7 @@
     obstacles.push({ x: 1750, y: 700, rx: 300, ry: 190 });
     // avatar de la Guêpe Furieuse dans le parc (à la place du bac à sable)
     const av = new Image();
-        av.onload = () => { c.save(); c.translate(450, 2050); c.rotate(-0.12); c.fillStyle = "rgba(0,0,0,0.18)"; c.fillRect(-122, -150, 260, 320); c.fillStyle = "#fff7e0"; c.fillRect(-130, -160, 260, 320); c.fillStyle = "#ff6fa5"; c.fillRect(-130, -160, 260, 22); c.fillRect(-130, 138, 260, 22); const k = Math.min(210 / av.width, 240 / av.height); c.globalAlpha = 0.9; c.drawImage(av, -av.width * k / 2, -av.height * k / 2, av.width * k, av.height * k); c.restore(); };
+            av.onload = () => { c.save(); c.translate(450, 2050); c.rotate(-0.12); c.fillStyle = "rgba(0,0,0,0.12)"; c.fillRect(-126, -155, 260, 320); c.fillStyle = "#fff7e0"; c.fillRect(-130, -160, 260, 320); c.fillStyle = "#ff6fa5"; c.fillRect(-130, -160, 260, 22); c.fillRect(-130, 138, 260, 22); const k = Math.min(210 / av.width, 240 / av.height); c.globalAlpha = 0.9; c.drawImage(av, -av.width * k / 2, -av.height * k / 2, av.width * k, av.height * k); c.restore(); };
     av.src = AVATAR;
     // marchand de glaces
     iceCart(c, 1500, 1250);
