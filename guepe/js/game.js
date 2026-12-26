@@ -4,7 +4,7 @@
 //  5–29 pièces = triple piqûre · 30–499 = essaim · 500+ = reine des guêpes
 // =====================================================================
 (function (root) {
-  const VERSION = "g1.1";
+  const VERSION = "g1.4";
   const params = new URLSearchParams(location.search);
   const NET = root.GuepeNet;
   const canvas = document.getElementById("game");
@@ -16,9 +16,9 @@
   // ---------- réglages ----------
   const CFG = {
     humans: 16,                 // humains présents dans le parc
-    goalStep: 100,              // objectif : +500 🎯 OBJECTIF PIQÛRES à chaque palier
-    likesPerSting: 25,          // 9999 likes d'une même personne = 1 piqûre
-    idleAutoSec: 99999,            // sans activité depuis 12 s, la guêpe pique toute seule (sans points)
+    goalStep: 500,              // objectif : +500 piqûres à chaque palier
+    likesPerSting: 0,           // (inutilisé : les likes ne font rien)
+    idleAutoSec: 12,            // sans activité depuis 12 s, la guêpe frôle un humain (sans jamais piquer)
     sessionGapMin: 30,          // 30 min sans activité = nouveau TOP 3
     furieSec: 5, furieFollowSec: 3,
     exclude: ["laguepefurieuse", "la guepe furieuse"], // la créatrice n'entre pas dans le TOP
@@ -177,7 +177,8 @@
   const floats = [];        // textes qui s'envolent (dans le monde)
   const banners = [];       // grands messages au centre de l'écran
   const particles = [];
-  const likeBank = {};
+  const likeBank = {}, welcomed = {};
+  let lastWelcome = -99, hello = null;
   let lastViewer = 0, autoT = 0, shake = 0, combo = { by: null, n: 0, t: 0 }, goalFx = 0;
   const cam = { x: W / 2, y: 1500, z: 1.5 };
 
@@ -208,7 +209,7 @@
     if (!excluded(by)) S.top[by] = (S.top[by] || 0) + n;
     while (S.total >= S.goal) {
       S.goal += CFG.goalStep; goalFx = 4; sfx("win");
-      banners.push({ title: "🎉 OBJECTIF ATTEINT !", sub: "Prochain objectif : " + S.goal + " humains", t: 4, col: "#ffd447" });
+      banners.push({ title: "🎉 OBJECTIF ATTEINT !", sub: "Prochain objectif : " + S.goal + " piqûres", t: 4, col: "#ffd447" });
       burst(cam.x, cam.y, 80, ["#ffd447", "#ff5e7e", "#5bc0eb", "#fff"], 900);
     }
     S.lastActive = Date.now(); save();
@@ -231,10 +232,16 @@
     } else if (ev.type === "follow") {
       touch(); startFurie(name, CFG.furieFollowSec);
     } else if (ev.type === "like") {
-      touch();
-      wasp.pulse = 0.4;
-      likeBank[name] = (likeBank[name] || 0) + (Number(ev.count) || 1);
-      while (likeBank[name] >= CFG.likesPerSting) { likeBank[name] -= CFG.likesPerSting; queue.push({ by: name, n: 1 }); }
+      // les likes ne déclenchent rien dans le jeu (règle TikTok)
+    } else if (ev.type === "join") {
+      // simple bonjour à l'arrivée, rien n'est attribué
+      const k = norm(name);
+      if (!k || excluded(name)) return;
+      const now = performance.now() / 1000;
+      if (welcomed[k] && now - welcomed[k] < 1800) return; // 1 fois / 30 min / personne
+      if (now - lastWelcome < 4) return;                    // pas plus d'un bonjour toutes les 4 s
+      welcomed[k] = now; lastWelcome = now;
+      hello = { text: "👋 Bonjour " + (name.length > 18 ? name.slice(0, 17) + "…" : name) + " !", t: 4 };
     }
   }
   function startFurie(by, sec) {
@@ -289,7 +296,7 @@
   function update(dt, now) {
     // humains
     for (let i = humans.length - 1; i >= 0; i--) {
-      const h = humans[i]; h.t += dt; h.phase += dt * 9;
+      const h = humans[i]; h.t += dt; h.phase += dt * 9; if (h.dodge) h.dodge = Math.max(0, h.dodge - dt);
       if (h.state === "walk") {
         const d = dist(h.x, h.y, h.tx, h.ty);
         if (d < 12) { if (blankets.some(b => dist(h.x, h.y, b.x, b.y) < 160) && Math.random() < 0.6) { h.state = "eat"; h.wait = rr(4, 12); } else pickTarget(h); }
@@ -324,7 +331,10 @@
         const dx = tg.x - wasp.x, dy = tg.y - 60 - wasp.y, d = Math.hypot(dx, dy);
         const sp = 1100 + Math.min(1400, queue.length * 40);
         wasp.vx += (dx / d * sp - wasp.vx) * Math.min(1, dt * 7); wasp.vy += (dy / d * sp - wasp.vy) * Math.min(1, dt * 7);
-        if (d < 45) { stingHuman(tg, wasp.by); wasp.state = "patrol"; wasp.cool = Math.max(0.12, 0.4 - queue.length * 0.02); wasp.vx *= -0.4; wasp.vy = -500; }
+        if (d < 45 && wasp.tease) { // sans spectateur : elle frôle seulement, l'humain esquive
+          wasp.tease = false; wasp.state = "patrol"; wasp.cool = 0.6; wasp.vx *= -0.6; wasp.vy = -600;
+          tg.dodge = 0.8; floats.push({ x: tg.x, y: tg.y - 120, text: pickOne(["OUF !", "OUSTE !", "PFIOU !", "VA-T'EN !"]), t: 1.1 });
+        } else if (d < 45) { stingHuman(tg, wasp.by); wasp.state = "patrol"; wasp.cool = Math.max(0.12, 0.4 - queue.length * 0.02); wasp.vx *= -0.4; wasp.vy = -500; }
       }
     } else {
       // patrouille : tourne autour d'un point qui se déplace doucement
@@ -335,13 +345,13 @@
       if (wasp.cool <= 0 && queue.length) {
         const q = queue[0]; q.n--; if (q.n <= 0) queue.shift();
         const tg = nearestHuman(wasp.x, wasp.y);
-        if (tg) { wasp.state = "attack"; wasp.target = tg; wasp.by = q.by; }
+        if (tg) { wasp.state = "attack"; wasp.target = tg; wasp.by = q.by; wasp.tease = false; }
       }
       // sans activité, elle pique toute seule de temps en temps (sans points)
       autoT -= dt;
       if (!queue.length && now - lastViewer > CFG.idleAutoSec && autoT <= 0) {
-        autoT = rr(6, 10); const tg = nearestHuman(wasp.x, wasp.y);
-        if (tg) { wasp.state = "attack"; wasp.target = tg; wasp.by = null; }
+        autoT = rr(8, 14); const tg = nearestHuman(wasp.x, wasp.y);
+        if (tg) { wasp.state = "attack"; wasp.target = tg; wasp.by = null; wasp.tease = true; }
       }
     }
     wasp.x = clamp(wasp.x + wasp.vx * dt, 40, W - 40); wasp.y = clamp(wasp.y + wasp.vy * dt, 40, H - 40);
@@ -369,6 +379,7 @@
     for (let i = particles.length - 1; i >= 0; i--) { const p = particles[i]; p.t -= dt; p.x += p.vx * dt; p.y += p.vy * dt; if (!p.smoke) p.vy += 600 * dt; if (p.t <= 0) particles.splice(i, 1); }
     for (let i = floats.length - 1; i >= 0; i--) { floats[i].t -= dt; floats[i].y -= 90 * dt; if (floats[i].t <= 0) floats.splice(i, 1); }
     if (banners.length) { banners[0].t -= dt; if (banners[0].t <= 0) banners.shift(); if (banners.length > 4) banners.splice(1, banners.length - 4); }
+    if (hello) { hello.t -= dt; if (hello.t <= 0) hello = null; }
     combo.t -= dt; shake = Math.max(0, shake - dt); goalFx = Math.max(0, goalFx - dt);
 
     // caméra : suit la guêpe (ou la reine), recule pendant les essaims
@@ -385,7 +396,7 @@
   // =====================================================================
   function drawHuman(c, h, now) {
     const s = h.scale;
-    c.save(); c.translate(h.x, h.y); c.scale(s, s);
+    c.save(); c.translate(h.x, h.y); c.scale(s, s * (h.dodge ? 1 - Math.sin(h.dodge / 0.8 * Math.PI) * 0.3 : 1));
     const moving = h.state === "walk" || h.state === "flee";
     const jump = h.state === "ouch" ? -Math.sin(Math.min(1, h.t / 0.5) * Math.PI) * 50 : 0;
     const bob = moving ? Math.abs(Math.sin(h.phase * (h.state === "flee" ? 1.8 : 1))) * 5 : 0;
@@ -534,7 +545,7 @@
     // ---- interface (très peu d'éléments) ----
     // objectif
     const pulse = goalFx > 0 ? 1 + Math.sin(now * 12) * 0.08 : 1;
-    outline("🐝 HUMAINS PIQUÉS", 110, 470, 42, "#fff", "left");
+    outline("🎯 OBJECTIF PIQÛRES", 110, 470, 42, "#fff", "left");
     outline(S.total + " / " + S.goal, 110, 540, Math.round(72 * pulse), "#ffd447", "left");
     // TOP 3
     const top = Object.entries(S.top).sort((a, b) => b[1] - a[1]).slice(0, 3);
@@ -552,6 +563,8 @@
       outline(b.sub, SW / 2, 1060, 50, "#fff");
       c.globalAlpha = 1;
     }
+    // bonjour aux arrivants
+    if (hello) { c.globalAlpha = Math.min(1, hello.t * 2); outline(hello.text, SW / 2, 1300, 54, "#ffffff"); c.globalAlpha = 1; }
     // flèches
     drawArrow(CFG.followArrow, true); drawArrow(CFG.giftArrow, false);
     // version + voyant du serveur
