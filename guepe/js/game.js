@@ -4,7 +4,7 @@
 //  5–29 pièces = triple piqûre · 30–499 = essaim · 500+ = reine des guêpes
 // =====================================================================
 (function (root) {
-  const VERSION = "g1.4";
+  const VERSION = "g1.5";
   const params = new URLSearchParams(location.search);
   const NET = root.GuepeNet;
   const canvas = document.getElementById("game");
@@ -18,6 +18,7 @@
     humans: 16,                 // humains présents dans le parc
     goalStep: 500,              // objectif : +500 piqûres à chaque palier
     likesPerSting: 0,           // (inutilisé : les likes ne font rien)
+    chatCoolSec: 60,            // « pique » dans le chat : 1 piqûre par minute et par personne
     idleAutoSec: 12,            // sans activité depuis 12 s, la guêpe frôle un humain (sans jamais piquer)
     sessionGapMin: 30,          // 30 min sans activité = nouveau TOP 3
     furieSec: 5, furieFollowSec: 3,
@@ -137,7 +138,7 @@
   // =====================================================================
   //  ÉTAT DU JEU
   // =====================================================================
-  const SAVE_KEY = "guepe-v3";
+  const SAVE_KEY = "guepe-v2";
   const S = { total: 0, goal: CFG.goalStep, top: {}, lastActive: 0 };
   try { Object.assign(S, JSON.parse(localStorage.getItem(SAVE_KEY) || "{}")); } catch (e) {}
   if (Date.now() - (S.lastActive || 0) > CFG.sessionGapMin * 60000) S.top = {};
@@ -178,7 +179,7 @@
   const banners = [];       // grands messages au centre de l'écran
   const particles = [];
   const likeBank = {}, welcomed = {};
-  let lastWelcome = -99, hello = null;
+  let hello = null; const helloQ = [], chatCool = {};
   let lastViewer = 0, autoT = 0, shake = 0, combo = { by: null, n: 0, t: 0 }, goalFx = 0;
   const cam = { x: W / 2, y: 1500, z: 1.5 };
 
@@ -239,9 +240,16 @@
       if (!k || excluded(name)) return;
       const now = performance.now() / 1000;
       if (welcomed[k] && now - welcomed[k] < 1800) return; // 1 fois / 30 min / personne
-      if (now - lastWelcome < 4) return;                    // pas plus d'un bonjour toutes les 4 s
-      welcomed[k] = now; lastWelcome = now;
-      hello = { text: "👋 Bonjour " + (name.length > 18 ? name.slice(0, 17) + "…" : name) + " !", t: 4 };
+      welcomed[k] = now;
+      if (helloQ.length < 4) helloQ.push("👋 Bonjour " + (name.length > 18 ? name.slice(0, 17) + "…" : name) + " !"); // file d'attente
+    } else if (ev.type === "chat") {
+      // action gratuite : écrire « pique » ou « bzz » = 1 piqûre, 1 fois par minute et par personne
+      const w = norm(ev.text).replace(/[^a-z ]/g, " ").trim().split(/\s+/)[0] || "";
+      if (!/^(pique|piques|piquer|pik|bzz+|bz+)$/.test(w)) return;
+      const k = norm(name), now = performance.now() / 1000;
+      if (chatCool[k] && now - chatCool[k] < CFG.chatCoolSec) return;
+      chatCool[k] = now; touch();
+      queue.push({ by: name, n: 1 });
     }
   }
   function startFurie(by, sec) {
@@ -380,6 +388,7 @@
     for (let i = floats.length - 1; i >= 0; i--) { floats[i].t -= dt; floats[i].y -= 90 * dt; if (floats[i].t <= 0) floats.splice(i, 1); }
     if (banners.length) { banners[0].t -= dt; if (banners[0].t <= 0) banners.shift(); if (banners.length > 4) banners.splice(1, banners.length - 4); }
     if (hello) { hello.t -= dt; if (hello.t <= 0) hello = null; }
+    if (!hello && helloQ.length) hello = { text: helloQ.shift(), t: 5 };
     combo.t -= dt; shake = Math.max(0, shake - dt); goalFx = Math.max(0, goalFx - dt);
 
     // caméra : suit la guêpe (ou la reine), recule pendant les essaims
@@ -553,8 +562,10 @@
     const medals = ["🥇", "🥈", "🥉"];
     if (!top.length) outline("— à toi de jouer ! —", 975, 535, 32, "#ffe9a8", "right");
     top.forEach(([n, v], i) => { const nm = n.length > 13 ? n.slice(0, 12) + "…" : n; outline(medals[i] + " " + nm + "  " + v, 975, 535 + i * 56, 38, i === 0 ? "#ffd447" : "#fff", "right"); });
+    // action gratuite
+    outline("✍ Écris « pique » dans le chat", SW / 2, 790, 38, "#ffe9a8");
     // combo
-    if (combo.t > 0 && combo.n >= 3) outline("COMBO x" + combo.n + " !", SW / 2, 760, Math.round(84 + Math.min(40, combo.n * 2)), "#ff8f3c");
+    if (combo.t > 0 && combo.n >= 3) outline("COMBO x" + combo.n + " !", SW / 2, 880, Math.round(84 + Math.min(40, combo.n * 2)), "#ff8f3c");
     // grand message
     if (banners.length) {
       const b = banners[0], a = Math.min(1, b.t * 3);
@@ -564,7 +575,12 @@
       c.globalAlpha = 1;
     }
     // bonjour aux arrivants
-    if (hello) { c.globalAlpha = Math.min(1, hello.t * 2); outline(hello.text, SW / 2, 700, 54, "#ffffff"); c.globalAlpha = 1; }
+    if (hello) {
+      c.globalAlpha = Math.min(1, hello.t * 2);
+      c.font = "900 54px " + FONT; const hw = c.measureText(hello.text).width + 60;
+      c.fillStyle = "rgba(0,0,0,0.55)"; rrect(c, SW / 2 - hw / 2, 660, hw, 80, 40); c.fill();
+      outline(hello.text, SW / 2, 700, 54, "#ffffff"); c.globalAlpha = 1;
+    }
     // flèches
     drawArrow(CFG.followArrow, true); drawArrow(CFG.giftArrow, false);
     // version + voyant du serveur
